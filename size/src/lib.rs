@@ -9,7 +9,7 @@ use core::future::Future;
 use core::mem::MaybeUninit;
 use core::pin::pin;
 use core::task::{Context, Poll, Waker};
-use logring::{Durability, FullVersion, SessionInfo, TrackDesc, UNib32};
+use logring::{Durability, FullVersion, HashedEntropy, SessionInfo, SessionTag, TrackDesc, UNib32};
 use wire_weaver::ww_version::Version;
 use ww_si::ww_numeric::NumericValue;
 use ww_stream::Second;
@@ -243,6 +243,12 @@ pub fn session() -> SessionInfo<'static> {
         hw: "rev B",
         tracks: &TRACK_DESCS,
         bundle: Some(b"\x01\x02bundle"),
+        // a target without a TRNG: the hashed source, from the fake timer and input registers
+        session_tag: SessionTag::generate(&mut HashedEntropy {
+            unique_id: b"\x00\x11\x22\x33\x44\x55\x66\x77\x88\x99\xaa\xbb",
+            timer: u64::from(rd(TICKS)),
+            adc_noise: rd(INPUT),
+        }),
     }
 }
 

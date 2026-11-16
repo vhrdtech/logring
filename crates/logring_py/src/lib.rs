@@ -34,7 +34,8 @@ impl PyLogFile {
             .ok_or_else(|| PyErr::new::<pyo3::exceptions::PyKeyError, _>(name.to_string()))
     }
 
-    /// One dict per session: `session`, `device_id`, `fw`, `hw`, `bundle_hash` (hex string).
+    /// One dict per session: `session`, `device_id`, `fw`, `hw`, `bundle_hash` (hex string), `session_tag` (int
+    /// or `None`).
     fn sessions(&self, py: Python<'_>) -> PyResult<Py<PyList>> {
         let list = PyList::empty(py);
         for s in &self.sessions {
@@ -44,6 +45,7 @@ impl PyLogFile {
             dict.set_item("fw", &s.fw)?;
             dict.set_item("hw", &s.hw)?;
             dict.set_item("bundle_hash", format!("{:016x}", s.bundle_hash))?;
+            dict.set_item("session_tag", s.session_tag.map(|t| t.get()))?;
             list.append(dict)?;
         }
         Ok(list.into())

@@ -7,7 +7,7 @@ use indicatif::{ProgressBar, ProgressStyle};
 use logring::format::header::{Durability, TrackDesc};
 use logring::tests_support::block_on;
 use logring::writer::{Buffers, Config, Logring, SessionInfo};
-use logring::{FullPolicy, UNib32};
+use logring::{FullPolicy, OsRandom, SessionTag, UNib32};
 use std::path::Path;
 use wire_weaver::shrink_wrap::SerializeShrinkWrapOwned;
 use wire_weaver::ww_version::{FullVersion, Version};
@@ -88,6 +88,7 @@ pub(crate) fn run(path: &Path, n_tracks: u32, records: u64) -> Result<()> {
         hw: "simulated",
         tracks: &tracks,
         bundle: Some(&bundle_bytes),
+        session_tag: SessionTag::generate(&mut OsRandom),
     };
 
     // enough payload for every track's records, generously: ~16 bytes/record plus heads and tables

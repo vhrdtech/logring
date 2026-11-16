@@ -1,7 +1,10 @@
 //! [Drive]: the drive's logger, a [Logring] with one call per track of the drive's API.
 
 use crate::api::{CanFrame, DRIVE_BUNDLE, DRIVE_FULL_GID, Level, LogLine, Mode, Vbat};
-use logring::{Buffers, Config, Durability, LogMedium, Logring, SessionInfo, TrackDesc, UNib32};
+use logring::{
+    Buffers, Config, Durability, HashedEntropy, LogMedium, Logring, SessionInfo, SessionTag,
+    TrackDesc, UNib32,
+};
 use ww_api::shrink_wrap::{RefVec, SerializeShrinkWrap};
 use ww_si::ww_numeric::NumericValue;
 
@@ -52,6 +55,13 @@ pub fn session() -> SessionInfo<'static> {
         hw: "drive rev C",
         tracks: &TRACK_DESCS,
         bundle: Some(DRIVE_BUNDLE),
+        // A real board hashes its timer at boot and an ADC noise read, or takes a TRNG word. The simulated drive
+        // has fixed ones, so the book's runs repeat byte for byte.
+        session_tag: SessionTag::generate(&mut HashedEntropy {
+            unique_id: b"drive-0042",
+            timer: 0,
+            adc_noise: 0,
+        }),
     }
 }
 

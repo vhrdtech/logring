@@ -43,6 +43,7 @@ fn info_of(paths: &'static [[UNib32; 2]]) -> SessionInfo<'static> {
         hw: "sim",
         tracks: Box::leak(tracks.into_boxed_slice()),
         bundle: Some(b"a bundle"),
+        session_tag: crate::SessionTag::from_random(0x3a11_0001),
     }
 }
 

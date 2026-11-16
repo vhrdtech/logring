@@ -305,7 +305,7 @@ unknown kinds are skipped by length.
 
 | kind | event | fields |
 |---|---|---|
-| 1 | SessionStart | session u32, torn_blocks uvar, torn_records uvar, flags u8 (below), device_id, fw, hw (strings, ≤ 64 bytes), bundle_hash u64 |
+| 1 | SessionStart | session u32, torn_blocks uvar, torn_records uvar, flags u8 (below), device_id, fw, hw (strings, ≤ 64 bytes), bundle_hash u64, session_tag u32 (below) |
 | 2 | Marker | kind u8, label string, value: u8 0 (none) or 1 + ivar |
 | 3 | RecordingStart | id u32, trigger u8 |
 | 4 | RecordingStop | id u32, reason u8 |
@@ -318,6 +318,20 @@ The flags of `SessionStart`:
 - Bit 1, *positions not recovered*: the mount didn't parse the tail. Every track, the system track included, starts
   at 0 in the session's first segment, and `torn_records` 0 then means "not counted", not "none".
 - Other bits are written 0, and a reader ignores bits it doesn't know.
+
+`SessionStart` session tag: 32 random bits, made fresh at every boot. It is never `0000_0000h` or `FFFF_FFFFh`: a
+writer maps those two to `A5A5_A5A5h` and `5A5A_5A5Ah`.
+
+- Why: session numbers start at 1 again on an erased card, and the log id comes from the firmware's seed. Two lives
+  of one card under one firmware share both; the tag tells their sessions apart.
+- Source: the firmware's `SessionTagSource`. That is the MCU's TRNG where it has one. Else it is `HashedEntropy`: a
+  hash of the chip's unique id, a free-running timer at boot and an ADC noise read. On a host it is the OS random
+  source.
+- Compatibility: it is the item's last field. An item written before it ends at `bundle_hash` and has no tag. A reader
+  that doesn't know the field stops reading there, as for any field a later version appends. A reader that knows it
+  takes 4 more bytes when the item has them, and treats a blank value as no tag.
+- `ww_tape`: an import of a logring session uses this value as that session's tag in `ww_tape`. The two are the same
+  value.
 
 **The meta area** uses the same segments, flushes and records: track 0 only, with positions counting meta records.
 Every meta record is its own flush, written at once.

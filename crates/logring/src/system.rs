@@ -3,6 +3,7 @@
 
 use crate::format::header::{MAX_TRACKS, TrackEntry, decode_time, encode_time};
 use crate::format::{Dec, Enc};
+use crate::session_tag::SessionTag;
 use wire_weaver::shrink_wrap::{DeserializeShrinkWrap, SerializeShrinkWrap};
 use wire_weaver::ww_version::FullVersion;
 use ww_stream::Second;
@@ -36,6 +37,8 @@ pub enum SystemEvent<'a> {
         fw: &'a str,
         hw: &'a str,
         bundle_hash: u64,
+        /// The boot's random tag (LOG-10), the item's last field; `None` in an item written without one.
+        session_tag: Option<SessionTag>,
     },
     /// A marker: a button press, `ww_recorder.marker()`.
     Marker {
@@ -76,6 +79,7 @@ impl<'a> SystemEvent<'a> {
                 fw,
                 hw,
                 bundle_hash,
+                session_tag,
             } => {
                 enc.u8(1)?;
                 enc.u32le(session)?;
@@ -92,7 +96,11 @@ impl<'a> SystemEvent<'a> {
                 str_blob(enc, device_id)?;
                 str_blob(enc, fw)?;
                 str_blob(enc, hw)?;
-                enc.u64le(bundle_hash)
+                enc.u64le(bundle_hash)?;
+                match session_tag {
+                    Some(t) => enc.u32le(t.get()),
+                    None => Some(()),
+                }
             }
             SystemEvent::Marker { kind, label, value } => {
                 enc.u8(2)?;
@@ -148,6 +156,12 @@ impl<'a> SystemEvent<'a> {
                     fw: dec.str()?,
                     hw: dec.str()?,
                     bundle_hash: dec.u64le()?,
+                    // an item from before the tag ends here; a blank value is no tag
+                    session_tag: if dec.left() >= 4 {
+                        SessionTag::new(dec.u32le()?)
+                    } else {
+                        None
+                    },
                 }
             }
             2 => SystemEvent::Marker {
@@ -329,6 +343,7 @@ mod tests {
                 fw: "usb_io_fw 1.2.3",
                 hw: "rev A",
                 bundle_hash: 0xabcd,
+                session_tag: SessionTag::new(0x1234_5678),
             },
             SystemEvent::SessionStart {
                 session: 4,
@@ -340,6 +355,7 @@ mod tests {
                 fw: "usb_io_fw 1.2.3",
                 hw: "rev A",
                 bundle_hash: 0xabcd,
+                session_tag: Some(SessionTag::from_random(0)),
             },
             SystemEvent::Marker {
                 kind: 1,
@@ -391,6 +407,7 @@ mod tests {
             fw: "",
             hw: "",
             bundle_hash: 0,
+            session_tag: None,
         };
         // kind, session u32, two one-byte uvars, then the flags
         const FLAGS: usize = 1 + 4 + 1 + 1;
@@ -412,6 +429,74 @@ mod tests {
                 Some(ev(f, r))
             );
         }
+    }
+
+    /// The session tag is the item's last field: an item without it (an older writer) decodes with `None`, a blank
+    /// value is no tag, bytes a later version appends after it are skipped.
+    #[test]
+    fn session_tag_is_optional() {
+        let ev = |session_tag| SystemEvent::SessionStart {
+            session: 9,
+            torn_blocks: 0,
+            torn_records: 0,
+            formatted: false,
+            positions_restarted: false,
+            device_id: "d",
+            fw: "f",
+            hw: "h",
+            bundle_hash: 7,
+            session_tag,
+        };
+        let encode = |e: SystemEvent<'_>, buf: &mut [u8]| {
+            let mut enc = Enc::new(buf);
+            e.encode(&mut enc).unwrap();
+            enc.len()
+        };
+        let tag = SessionTag::new(0xcafe_f00d);
+        let mut with = [0u8; 64];
+        let n_with = encode(ev(tag), &mut with);
+        let mut without = [0u8; 64];
+        let n_without = encode(ev(None), &mut without);
+        assert_eq!(n_with, n_without + 4, "4 bytes per SessionStart");
+        assert_eq!(with[..n_without], without[..n_without], "appended last");
+        assert_eq!(with[n_without..n_with], 0xcafe_f00du32.to_le_bytes());
+        // an older writer's item
+        assert_eq!(
+            SystemEvent::decode(&mut Dec::new(&without[..n_without])),
+            Some(ev(None))
+        );
+        // an older reader: the same fields up to bundle_hash, the tag left unread
+        let mut dec = Dec::new(&with[..n_with]);
+        dec.u8().unwrap();
+        dec.u32le().unwrap();
+        dec.uvar().unwrap();
+        dec.uvar().unwrap();
+        dec.u8().unwrap();
+        for s in ["d", "f", "h"] {
+            assert_eq!(dec.str(), Some(s));
+        }
+        assert_eq!(dec.u64le(), Some(7));
+        assert_eq!(dec.left(), 4);
+        // a blank tag
+        for blank in [0u32, u32::MAX] {
+            let mut b = with;
+            b[n_without..n_with].copy_from_slice(&blank.to_le_bytes());
+            assert_eq!(
+                SystemEvent::decode(&mut Dec::new(&b[..n_with])),
+                Some(ev(None))
+            );
+        }
+        // a field after the tag
+        with[n_with] = 0x42;
+        assert_eq!(
+            SystemEvent::decode(&mut Dec::new(&with[..n_with + 1])),
+            Some(ev(tag))
+        );
+        // a cut tag is no tag
+        assert_eq!(
+            SystemEvent::decode(&mut Dec::new(&with[..n_with - 1])),
+            Some(ev(None))
+        );
     }
 
     #[test]

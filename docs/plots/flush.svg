@@ -1,6 +1,6 @@
 <svg class="ww-svg" viewBox="0 0 816 212" width="816" height="212" role="img" aria-label="The first data segment of the drive's ring: 8 flushes in 16 of its 16 blocks, each padded to its last block's end" xmlns="http://www.w3.org/2000/svg">
-<rect x="8.0" y="8.0" width="32.0" height="34.0" rx="0" class="tint-blue"/>
-<rect x="40.0" y="8.0" width="58.0" height="34.0" rx="0" class="faint hatch"/>
+<rect x="8.0" y="8.0" width="32.7" height="34.0" rx="0" class="tint-blue"/>
+<rect x="40.7" y="8.0" width="57.3" height="34.0" rx="0" class="faint hatch"/>
 <rect x="98.0" y="8.0" width="6.0" height="34.0" rx="0" class="tint-ink"/>
 <rect x="8.0" y="8.0" width="96.0" height="34.0" rx="0" class="thin"/>
 <text x="12.0" y="20.0" text-anchor="start" class="mono">0</text>

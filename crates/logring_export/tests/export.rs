@@ -6,7 +6,7 @@
 use logring::format::header::{Durability, TrackDesc};
 use logring::tests_support::block_on;
 use logring::writer::{Buffers, Config, Logring, SessionInfo};
-use logring::{FullPolicy, UNib32};
+use logring::{FullPolicy, SessionTag, UNib32};
 use std::io::Cursor;
 use wire_weaver::shrink_wrap::SerializeShrinkWrapOwned;
 use wire_weaver::ww_version::{FullVersion, Version};
@@ -22,6 +22,7 @@ use ww_stream::store::log::SimSd;
 const BUF: usize = 1024;
 const TRACKS: usize = 4;
 const IMAGE: usize = 4096 * 8;
+const SESSION_TAG: SessionTag = SessionTag::from_random(0x7e57_7a90);
 
 fn one_u32_stream_bundle() -> ApiBundleOwned {
     ApiBundleOwned {
@@ -79,6 +80,7 @@ fn write_test_ring() -> tempfile::NamedTempFile {
         hw: "none",
         tracks: &tracks,
         bundle: Some(&bundle_bytes),
+        session_tag: SESSION_TAG,
     };
     let cfg = Config {
         segment_size: 4096,
@@ -124,6 +126,7 @@ fn write_bundle_less_ring() -> tempfile::NamedTempFile {
         hw: "none",
         tracks: &tracks,
         bundle: None,
+        session_tag: SESSION_TAG,
     };
     let cfg = Config {
         segment_size: 4096,
@@ -172,6 +175,7 @@ fn decodes_and_exports_a_real_ring() {
     let file = write_test_ring();
     let log = logring_export::open(file.path()).unwrap();
     assert_eq!(log.sessions.len(), 1);
+    assert_eq!(log.sessions[0].session_tag, Some(SESSION_TAG));
     assert_eq!(log.bundles.len(), 1);
 
     let bundles = logring_export::parse_bundles(&log);

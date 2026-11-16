@@ -6,7 +6,7 @@ use crate::format::Role;
 use crate::reader::{AllTracks, Reader, TrackSummary, Walker};
 use crate::scan::Scan;
 use crate::tests_support::block_on;
-use crate::{Buffers, Config, Durability, FullPolicy, Logring, SessionInfo, TrackDesc};
+use crate::{Buffers, Config, Durability, FullPolicy, Logring, SessionInfo, SessionTag, TrackDesc};
 use crate::{FullVersion, UNib32};
 use wire_weaver::ww_version::Version;
 use ww_stream::store::log::SimSd;
@@ -42,6 +42,7 @@ pub fn info() -> SessionInfo<'static> {
         hw: "none",
         tracks: &TRACKS_DESC,
         bundle: Some(b"a small bundle"),
+        session_tag: SessionTag::from_random(0xf022_0001),
     }
 }
 

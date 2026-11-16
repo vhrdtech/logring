@@ -46,8 +46,11 @@ pub(crate) fn info(path: &Path) -> Result<()> {
         log.bundles.len()
     );
     for s in &log.sessions {
+        let tag = s
+            .session_tag
+            .map_or_else(|| "none".to_owned(), |t| t.to_string());
         println!(
-            "  session {}: {} ({} {}), bundle {:016x}",
+            "  session {} (tag {tag}): {} ({} {}), bundle {:016x}",
             s.session, s.device_id, s.fw, s.hw, s.bundle_hash
         );
     }

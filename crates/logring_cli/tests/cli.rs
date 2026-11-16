@@ -8,7 +8,7 @@ use assert_cmd::Command;
 use logring::format::header::{Durability, TrackDesc};
 use logring::tests_support::block_on;
 use logring::writer::{Buffers, Config, Logring, SessionInfo};
-use logring::{FullPolicy, UNib32};
+use logring::{FullPolicy, SessionTag, UNib32};
 use predicates::prelude::*;
 use wire_weaver::ww_version::{FullVersion, Version};
 use ww_stream::store::log::SimSd;
@@ -40,6 +40,7 @@ fn write_bundle_less_ring(dir: &std::path::Path) -> std::path::PathBuf {
         hw: "none",
         tracks: &tracks,
         bundle: None,
+        session_tag: SessionTag::from_random(0xc11_7e57),
     };
     let cfg = Config {
         segment_size: 4096,
@@ -272,7 +273,7 @@ fn reading_md_quotes_a_real_run_on_the_drives_card() {
     let info = String::from_utf8(info.stdout).unwrap();
     for line in [
         "17 data segments, 1 meta segments, 1 sessions, 1 bundles",
-        "session 1: drive-0042 (drive fw 1.4.0 drive rev C), bundle 1eb8ced7c6bdad9e",
+        "session 1 (tag 828b2ad5): drive-0042 (drive fw 1.4.0 drive rev C), bundle 1eb8ced7c6bdad9e",
         "bundle 1eb8ced7c6bdad9e: 797 bytes, resolved",
         "log                      key 3aa950c141a0a925  path [0]  31 record(s), 0 decode error(s)  [resolved]",
         "can0                     key 7a9ea8d1ee0c2247  path [2]  60000 record(s), 0 decode error(s)  [resolved]",
@@ -282,7 +283,7 @@ fn reading_md_quotes_a_real_run_on_the_drives_card() {
     ] {
         assert!(
             info.contains(line),
-            "`logring info` does not print {line:?}"
+            "`logring info` does not print {line:?}:\n{info}"
         );
         quotes(&page, line);
     }

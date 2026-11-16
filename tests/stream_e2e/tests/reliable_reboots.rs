@@ -128,6 +128,7 @@ fn mount(card: Card) -> &'static Shared {
         hw: "sim",
         tracks: &TRACK_DESC,
         bundle: None,
+        session_tag: logring::SessionTag::generate(&mut logring::OsRandom),
     };
     let lr = block_on(Lr::mount_leaked(card, config(), info)).unwrap();
     Box::leak(Box::new(Mutex::new(lr)))

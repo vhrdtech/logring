@@ -18,6 +18,7 @@ pub mod image;
 pub mod reader;
 #[cfg(feature = "std")]
 pub mod scan;
+pub mod session_tag;
 pub mod stream;
 pub mod system;
 #[cfg(feature = "std")]
@@ -29,6 +30,9 @@ pub mod writer;
 #[cfg(feature = "crc-hw")]
 pub use format::crc::Crc32cHw;
 pub use format::header::{Durability, MAX_PATH, STORE_SESSION, TrackDesc, api_root_id};
+#[cfg(feature = "std")]
+pub use session_tag::OsRandom;
+pub use session_tag::{HashedEntropy, SessionTag, SessionTagSource};
 #[cfg(feature = "tail-positions")]
 pub use track_store::TrackStore;
 pub use wire_weaver::shrink_wrap::{RefVec, UNib32};

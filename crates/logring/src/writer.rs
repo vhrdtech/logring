@@ -19,6 +19,7 @@ use crate::format::{
     BLOCK, BlockCheck, Enc, META_SLACK, NONE, PAYLOAD, Role, SB_LEN, Superblock, check_block,
     fnv1a, seal_block,
 };
+use crate::session_tag::SessionTag;
 #[cfg(feature = "tail-positions")]
 use crate::stream::BlockStream;
 use crate::system::{MetaEvent, SystemEvent};
@@ -101,6 +102,9 @@ pub struct SessionInfo<'a> {
     pub tracks: &'a [TrackDesc<'a>],
     /// The API bundle the tracks' types come from (`ww_self`), stored once per hash in the meta area.
     pub bundle: Option<&'a [u8]>,
+    /// This boot's random tag, stored in its `SessionStart` (LOG-10): [SessionTag::generate] on the target's
+    /// [SessionTagSource](crate::SessionTagSource), fresh at every boot.
+    pub session_tag: SessionTag,
 }
 
 /// Errors of a [Logring].
@@ -2004,6 +2008,7 @@ impl<'a, M: LogMedium, const BUF: usize, const TRACKS: usize> Logring<'a, M, BUF
             fw: self.info.fw,
             hw: self.info.hw,
             bundle_hash: hash,
+            session_tag: Some(self.info.session_tag),
         })
         .await?;
         self.sync().await?;

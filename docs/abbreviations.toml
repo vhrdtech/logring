@@ -1,5 +1,6 @@
 # The long forms the book shows on hover: abbreviation = long form. Prose spells an abbreviation out once per page
 # (lint abbreviation-first-use); "known" ones in spirit_level.toml need no entry.
+ADC = "analog-to-digital converter"
 AU = "allocation unit"
 ASAM = "Association for Standardization of Automation and Measuring Systems"
 CAN = "Controller Area Network"
@@ -15,3 +16,4 @@ PC = "personal computer"
 QSPI = "quad serial peripheral interface"
 SD = "Secure Digital"
 SPI = "serial peripheral interface"
+TRNG = "true random number generator"

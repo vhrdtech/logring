@@ -34,6 +34,7 @@ fn corrupted_images_never_panic() {
         hw: "none",
         tracks: &tracks,
         bundle: Some(b"a small bundle"),
+        session_tag: crate::SessionTag::from_random(0xf022_0002),
     };
     let cfg = Config {
         segment_size: 4096,

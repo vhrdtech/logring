@@ -1,9 +1,10 @@
-//! Sessions and API bundles from the meta area's records, decoded once when a [LogFile](crate::open::LogFile)
-//! is opened.
+//! Sessions and API bundles from the meta area's records (each session's tag from its `SessionStart`), decoded
+//! once when a [LogFile](crate::open::LogFile) is opened.
 
+use logring::SessionTag;
 use logring::format::Dec;
 use logring::scan::Scan;
-use logring::system::MetaEvent;
+use logring::system::{MetaEvent, SystemEvent};
 use ww_version::FullVersionOwned;
 
 /// One session's meta record: who was logging, with which API and bundle.
@@ -16,6 +17,9 @@ pub struct SessionRecord {
     pub fw: String,
     pub hw: String,
     pub bundle_hash: u64,
+    /// The boot's random tag from the session's `SessionStart` (LOG-10); `None` when that record is gone (the
+    /// data ring went round) or was written without one. A `ww_tape` import takes it as the session's tag.
+    pub session_tag: Option<SessionTag>,
     /// Tracks declared (numbers, not necessarily present if a device logged only some of them).
     pub tracks: u32,
 }
@@ -59,6 +63,7 @@ pub fn collect(
                         fw: fw.to_string(),
                         hw: hw.to_string(),
                         bundle_hash,
+                        session_tag: None,
                         tracks,
                     });
                 }
@@ -75,5 +80,24 @@ pub fn collect(
             }
         }
     }
+    attach_session_tags(&mut sessions, scan);
     (sessions, bundles)
+}
+
+/// Fills each session's [SessionRecord::session_tag] from the `SessionStart` records of the system track.
+fn attach_session_tags(sessions: &mut [SessionRecord], scan: &Scan) {
+    for (_, rec) in scan.records() {
+        if rec.track != 0 {
+            continue;
+        }
+        if let Some(SystemEvent::SessionStart {
+            session,
+            session_tag: Some(tag),
+            ..
+        }) = SystemEvent::decode(&mut Dec::new(&rec.item))
+            && let Some(s) = sessions.iter_mut().find(|s| s.session == session)
+        {
+            s.session_tag = Some(tag);
+        }
+    }
 }

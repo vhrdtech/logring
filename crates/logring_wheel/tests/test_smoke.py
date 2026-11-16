@@ -44,6 +44,7 @@ def test_open_lists_sessions_and_tracks(demo_image):
     sessions = log.sessions()
     assert len(sessions) == 1
     assert sessions[0]["device_id"] == "make-image"
+    assert sessions[0]["session_tag"] not in (None, 0, 0xFFFFFFFF)
 
     tracks = log.tracks()
     names = sorted(t.name for t in tracks)

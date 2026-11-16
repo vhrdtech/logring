@@ -88,6 +88,13 @@ Status: ✅ done, 🧪 tested on fixtures/images only, 📋 planned (tracked int
   and checks every CLI transcript reading.md quotes against that run, the same discipline chapters 2 to 6 apply to
   numbers in prose. The
   `Book` workflow publishes it from main to https://lr.vhrd.tech/ only after the whole CI passes on that commit.
+- 🧪 **LOG-10 session-tag**: a random 32-bit session tag, the last field of every `SessionStart` (docs/format.md
+  §7), never `0000_0000h` or `FFFF_FFFFh`; 4 bytes per boot. `SessionInfo::session_tag` comes from the
+  firmware's `SessionTagSource`: a TRNG word, `HashedEntropy` (unique id, timer, ADC noise) without one, `OsRandom`
+  on a host. Readers without the field stop before it; `logring_export` puts it on `SessionRecord`, `logring info`
+  and Python's `sessions()` show it. A `ww_tape` import uses it as the imported session's tag. Tests: encode and
+  decode with and without the tag, blank and cut tags, the writer's round trip; no TRNG or ADC source run on
+  hardware yet.
 - 💡 **LOG-4 merge-logstore**: whether `ww_stream`'s `LogStore` (one track, raw NOR/SD) could become a one-track
   logring later; decided after the logring ships.
 - 💡 **LOG-5 pinned-recordings-keep-ring**: pinned recordings the ring skips when wrapping, or a second small

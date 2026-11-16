@@ -5,7 +5,8 @@ use crate::format::{BLOCK, META_SLACK};
 use crate::scan::Scan;
 use crate::system::SystemEvent;
 use crate::{
-    Buffers, Config, Durability, Error, FullPolicy, Logring, SessionInfo, StreamHead, TrackDesc,
+    Buffers, Config, Durability, Error, FullPolicy, Logring, SessionInfo, SessionTag, StreamHead,
+    TrackDesc,
 };
 use crate::{FullVersion, UNib32};
 use wire_weaver::ww_version::Version;
@@ -61,8 +62,12 @@ pub(super) fn info() -> SessionInfo<'static> {
         hw: "rev A",
         tracks: &TRACKS_DESC,
         bundle: Some(&BUNDLE),
+        session_tag: SESSION_TAG,
     }
 }
+
+/// The session tag of [info].
+pub(super) const SESSION_TAG: SessionTag = SessionTag::from_random(0x5e55_1047);
 
 pub(super) fn cfg(segment_size: u32, flush_bytes: u32) -> Config {
     Config {
@@ -260,6 +265,7 @@ fn round_trip_without_wrap() {
             session: 1,
             formatted: true,
             device_id: "rePort-0001",
+            session_tag: Some(SESSION_TAG),
             ..
         }
     ));

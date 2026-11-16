@@ -5,6 +5,7 @@
 ### Changed
 
 - The book builds with the vhrd-zensical kit 0.2.1 from PyPI (`vz build`) and spl 0.9.0; long forms in `docs/abbreviations.toml` (LOG-11).
+- `SessionInfo` has a required `session_tag`, made at each boot by `SessionTag::generate` (LOG-10).
 
 ### Fixed
 
@@ -115,6 +116,7 @@
   (numeric channels, or ASAM `CAN_DataFrame` bus logging via `mdf4-rs` for CAN-shaped tracks). The `logring` CLI
   and `logring_py` bindings are next (PC-1).
 - `just test --changed` runs only the workspace crates changed against main and their dependents (nextest's `rdeps()`); plain `just test` runs everything, as `just test-all` does.
+- `SessionStart` carries a random 32-bit session tag from the firmware's `SessionTagSource`; shown by `logring info` and Python (LOG-10).
 
 ### Changed
 
