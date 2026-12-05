@@ -56,6 +56,7 @@ fn bundle(n_tracks: u32) -> ApiBundleOwned {
         root_omitted: None,
         wire: None,
         ext_wire: None,
+        settings: None,
     }
 }
 

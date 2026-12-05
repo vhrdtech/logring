@@ -40,9 +40,9 @@ enum TopCommand {
     },
 }
 
-/// The API snapshots of every crate in the build's lock: a bundle's skipped standard types resolve with nothing on
-/// disk and no network.
-static SNAPSHOTS: ww_snapshots::Set = include!(concat!(env!("OUT_DIR"), "/snapshot_set.rs"));
+/// The API snapshots of every crate in the build's lock, read in rustc: a bundle's skipped standard types resolve with
+/// nothing on disk and no network.
+static SNAPSHOTS: ww_snapshots::Set = ww_api::snapshot_set!();
 
 fn main() -> anyhow::Result<()> {
     ww_snapshots::embed(&SNAPSHOTS);

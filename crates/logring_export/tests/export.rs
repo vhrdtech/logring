@@ -55,6 +55,7 @@ fn one_u32_stream_bundle() -> ApiBundleOwned {
         root_omitted: None,
         wire: None,
         ext_wire: None,
+        settings: None,
     }
 }
 

@@ -4,6 +4,8 @@
 
 ### Changed
 
+- `logring` and the wheel embed API snapshots with `ww_api::snapshot_set!`; build scripts no longer write them (EVO-90).
+- wire_weaver 0d03d24: model format 0.9, so the drive's bundle hash in `docs/reading.md` changed (API-74).
 - The book builds with the vhrd-zensical kit 0.2.1 from PyPI (`vz build`) and spl 0.9.0; long forms in `docs/abbreviations.toml` (LOG-11).
 - `SessionInfo` has a required `session_tag`, made at each boot by `SessionTag::generate` (LOG-10).
 
