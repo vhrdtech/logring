@@ -61,7 +61,7 @@ pub fn flatten_numeric(prefix: &str, value: &ValueOwned, out: &mut Vec<(String, 
             out.push((format!("{prefix}.end"), r.end().to_f64()));
         }
         // undecoded bytes have no numeric representation
-        ValueOwned::Opaque(_) => {}
+        ValueOwned::Opaque(_) | ValueOwned::Raw(_) => {}
     }
 }
 
@@ -108,6 +108,7 @@ pub fn value_to_json(value: &ValueOwned) -> Json {
         ValueOwned::RangeInclusive(r) => {
             json!({ "start": numeric_to_json(r.start()), "end": numeric_to_json(r.end()) })
         }
+        ValueOwned::Raw(bytes) => json!(bytes),
         ValueOwned::Opaque(o) => json!({
             "opaque": {
                 "crate": o.crate_version.crate_id,
@@ -194,6 +195,7 @@ pub fn jsonschema_of(ty: &TypeOwned, bundle: &ApiBundleOwned) -> Json {
             Some(TypeLocationOwned::InLine { ty, .. }) => jsonschema_of(ty, bundle),
             _ => json!(true),
         },
+        TypeOwned::RawUnsized => json!({ "type": "array", "items": { "type": "integer" } }),
         TypeOwned::Flag | TypeOwned::Param(_) => json!(true),
     }
 }

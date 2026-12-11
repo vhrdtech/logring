@@ -89,6 +89,11 @@ fn flatten(prefix: &str, value: &ValueOwned, out: &mut Vec<(String, String)>) {
             out.push((format!("{prefix}.start"), numeric_to_string(r.start())));
             out.push((format!("{prefix}.end"), numeric_to_string(r.end())));
         }
+        // bytes of a value whose type the model doesn't name (SW-89): as hex
+        ValueOwned::Raw(bytes) => {
+            let hex = bytes.iter().map(|b| format!("{b:02x}")).collect();
+            out.push((prefix.to_string(), hex));
+        }
         // a type this PC has no definition of: its payload undecoded, as hex
         ValueOwned::Opaque(o) => {
             let hex = o.bytes.iter().map(|b| format!("{b:02x}")).collect();
