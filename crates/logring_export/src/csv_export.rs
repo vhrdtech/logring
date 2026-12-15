@@ -64,6 +64,9 @@ fn flatten(prefix: &str, value: &ValueOwned, out: &mut Vec<(String, String)>) {
         ValueOwned::Bool(b) => out.push((prefix.to_string(), b.to_string())),
         ValueOwned::Numeric(n) => out.push((prefix.to_string(), numeric_to_string(n))),
         ValueOwned::String(s) => out.push((prefix.to_string(), s.clone())),
+        ValueOwned::Char(c) => out.push((prefix.to_string(), c.to_string())),
+        // bit N set: the variant with discriminant N is in the set
+        ValueOwned::EnumSet(mask) => out.push((prefix.to_string(), mask.to_string())),
         ValueOwned::Vec(items) | ValueOwned::Array(items) | ValueOwned::Tuple(items) => {
             for (i, v) in items.iter().enumerate() {
                 flatten(&format!("{prefix}.{i}"), v, out);
@@ -138,5 +141,20 @@ mod tests {
         let mut out = vec![];
         flatten("rx", &opaque, &mut out);
         assert_eq!(out, [("rx".to_owned(), "01fe".to_owned())]);
+    }
+
+    /// A char is its character, an enum set its bit mask.
+    #[test]
+    fn char_and_enum_set_cells() {
+        let mut out = vec![];
+        flatten("key", &ValueOwned::Char('é'), &mut out);
+        flatten("leds", &ValueOwned::EnumSet(0b101), &mut out);
+        assert_eq!(
+            out,
+            [
+                ("key".to_owned(), "é".to_owned()),
+                ("leds".to_owned(), "5".to_owned())
+            ]
+        );
     }
 }

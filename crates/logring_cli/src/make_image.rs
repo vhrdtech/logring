@@ -59,6 +59,7 @@ fn bundle(n_tracks: u32) -> ApiBundleOwned {
         settings: None,
         moved_types: None,
         detail: None,
+        short_name: None,
     }
 }
 

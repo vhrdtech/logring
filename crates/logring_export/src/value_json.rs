@@ -3,6 +3,7 @@
 
 use serde_json::{Map, Value as Json, json};
 use ww_numeric::{NumericAnyTypeOwned, NumericBaseType, NumericValue};
+use ww_self::enum_set::enum_set_variants;
 use ww_self::{ApiBundleOwned, FieldsOwned, FieldsValueOwned, TypeOwned, ValueOwned};
 
 /// A JSON number for any [NumericValue], exact for integers that fit an `i64`/`u64`, `f64` otherwise.
@@ -33,7 +34,8 @@ pub fn flatten_numeric(prefix: &str, value: &ValueOwned, out: &mut Vec<(String, 
     match value {
         ValueOwned::Bool(b) => out.push((prefix.to_string(), if *b { 1.0 } else { 0.0 })),
         ValueOwned::Numeric(n) => out.push((prefix.to_string(), n.to_f64())),
-        ValueOwned::String(_) => {}
+        ValueOwned::String(_) | ValueOwned::Char(_) => {}
+        ValueOwned::EnumSet(mask) => out.push((prefix.to_string(), f64::from(*mask))),
         ValueOwned::Vec(items) | ValueOwned::Array(items) | ValueOwned::Tuple(items) => {
             for (i, v) in items.iter().enumerate() {
                 flatten_numeric(&format!("{prefix}.{i}"), v, out);
@@ -88,6 +90,9 @@ pub fn value_to_json(value: &ValueOwned) -> Json {
         ValueOwned::Bool(b) => Json::Bool(*b),
         ValueOwned::Numeric(n) => numeric_to_json(n),
         ValueOwned::String(s) => Json::String(s.clone()),
+        ValueOwned::Char(c) => Json::String(c.to_string()),
+        // bit N set: the variant with discriminant N is in the set ([jsonschema_of] names them)
+        ValueOwned::EnumSet(mask) => json!(mask),
         ValueOwned::Vec(items) | ValueOwned::Array(items) | ValueOwned::Tuple(items) => {
             Json::Array(items.iter().map(value_to_json).collect())
         }
@@ -150,6 +155,8 @@ pub fn jsonschema_of(ty: &TypeOwned, bundle: &ApiBundleOwned) -> Json {
             }
         }
         TypeOwned::String => json!({ "type": "string" }),
+        TypeOwned::Char => json!({ "type": "string", "minLength": 1, "maxLength": 1 }),
+        TypeOwned::EnumSet(item) => enum_set_schema(item, bundle),
         TypeOwned::Vec(inner) | TypeOwned::Series(inner) => {
             json!({ "type": "array", "items": jsonschema_of(inner, bundle) })
         }
@@ -200,6 +207,24 @@ pub fn jsonschema_of(ty: &TypeOwned, bundle: &ApiBundleOwned) -> Json {
     }
 }
 
+/// A set's bit mask, its description naming the variant of each bit.
+fn enum_set_schema(item: &TypeOwned, bundle: &ApiBundleOwned) -> Json {
+    let description = match enum_set_variants(item, bundle) {
+        Ok(variants) => {
+            let bits: Vec<String> = variants
+                .iter()
+                .map(|v| format!("{} = {}", v.discriminant, v.ident))
+                .collect();
+            format!(
+                "bit mask of an enum set, bit N set for variant N: {}",
+                bits.join(", ")
+            )
+        }
+        Err(_) => "bit mask of an enum set, bit N set for variant N".to_string(),
+    };
+    json!({ "type": "integer", "minimum": 0, "maximum": u32::MAX, "description": description })
+}
+
 fn numeric_base_schema(base: &NumericBaseType) -> Json {
     if base_is_float(base) {
         json!({ "type": "number" })
@@ -241,5 +266,71 @@ fn fields_schema(fields: &FieldsOwned, bundle: &ApiBundleOwned) -> Json {
             json!({ "type": "array", "prefixItems": unnamed.iter().map(|f| jsonschema_of(&f.ty, bundle)).collect::<Vec<_>>() })
         }
         FieldsOwned::Unit => json!(true),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{flatten_numeric, jsonschema_of, value_to_json};
+    use crate::test_support::one_stream_bundle;
+    use serde_json::json;
+    use wire_weaver::shrink_wrap::{ElementSize, UNib32};
+    use ww_self::{FieldsOwned, ItemEnumOwned, Repr, TypeOwned, ValueOwned, VariantOwned};
+
+    fn unit_variant(ident: &str, discriminant: u32) -> VariantOwned {
+        VariantOwned {
+            docs: vec![],
+            ident: ident.into(),
+            fields: FieldsOwned::Unit,
+            discriminant: UNib32(discriminant),
+            since: None,
+        }
+    }
+
+    /// `EnumSet<Led>` with `enum Led { Red = 0, Blue = 2 }`.
+    fn led_set() -> TypeOwned {
+        TypeOwned::EnumSet(Box::new(TypeOwned::Enum(ItemEnumOwned {
+            size: ElementSize::Unsized,
+            repr: Repr::UNib32,
+            crate_idx: UNib32(0),
+            docs: vec![],
+            ident: "Led".into(),
+            generics: vec![],
+            variants: vec![unit_variant("Red", 0), unit_variant("Blue", 2)],
+            path: None,
+            instance_of: None,
+            future_version: None,
+        })))
+    }
+
+    /// A char is a one-character string, in the value and its schema.
+    #[test]
+    fn char_is_a_one_character_string() {
+        assert_eq!(value_to_json(&ValueOwned::Char('é')), json!("é"));
+        assert_eq!(
+            jsonschema_of(&TypeOwned::Char, &one_stream_bundle()),
+            json!({ "type": "string", "minLength": 1, "maxLength": 1 })
+        );
+        let mut numeric = vec![];
+        flatten_numeric("key", &ValueOwned::Char('é'), &mut numeric);
+        assert!(numeric.is_empty());
+    }
+
+    /// An enum set is its bit mask; the schema names the variant of each bit.
+    #[test]
+    fn enum_set_is_its_mask_with_variants_named() {
+        assert_eq!(value_to_json(&ValueOwned::EnumSet(0b101)), json!(5));
+        assert_eq!(
+            jsonschema_of(&led_set(), &one_stream_bundle()),
+            json!({
+                "type": "integer",
+                "minimum": 0,
+                "maximum": u32::MAX,
+                "description": "bit mask of an enum set, bit N set for variant N: 0 = Red, 2 = Blue",
+            })
+        );
+        let mut numeric = vec![];
+        flatten_numeric("leds", &ValueOwned::EnumSet(0b101), &mut numeric);
+        assert_eq!(numeric, [("leds".to_owned(), 5.0)]);
     }
 }

@@ -11,6 +11,7 @@
 
 ### Fixed
 
+- `logring_export` takes wire_weaver 0.9.1: a `char` exports as its character, an enum set as its bit mask, its JSON Schema naming each bit's variant.
 - `logring_export` takes wire_weaver 8b68a56: raw bytes of a value the model doesn't name (`ValueOwned::Raw`, `TypeOwned::RawUnsized`, SW-89) export as hex in CSV, an integer array in JSON, and nothing in numeric output.
 - `logring_export` takes wire_weaver's mount slots (`ApiItemKind::Mount`, SRV-76): a track path to one is an error (LOG-11).
 
