@@ -19,7 +19,7 @@ clap.workspace = true
 clap_complete.workspace = true
 indicatif.workspace = true
 logring = { workspace = true, features = ["std"] }
-logring_export = { path = "../logring_export", version = "0.1.0" }
+logring_export = { path = "../logring_export", version = "0.1.1" }
 serde_json.workspace = true
 wire_weaver = { workspace = true, features = ["std"] }
 ww_api.workspace = true

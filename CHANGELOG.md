@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-15
+
 ### Changed
 
 - `logring` and the wheel embed API snapshots with `ww_api::snapshot_set!`; build scripts no longer write them (EVO-90).
@@ -189,4 +191,3 @@
 - Hand-built `ApiBundleOwned`/`StreamHead` fixtures (`logring_cli`'s `make-image`, `logring_export`'s test
   support and `export.rs`, a `logring` unit test) filled in `wire_weaver` master's new `ApiLevel::compact_id`
   (API-20) and `HeadExt::codec_restart` (API-55) fields with their no-op defaults, to build against it again.
-
