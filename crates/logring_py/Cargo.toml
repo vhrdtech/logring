@@ -12,7 +12,7 @@ publish = false # in the logring and wire_weaver wheels
 
 [dependencies]
 logring = { workspace = true, features = ["std"] }
-logring_export = { path = "../logring_export", version = "0.1.1" }
+logring_export = { path = "../logring_export", version = "0.2.0" }
 numpy = "0.29"
 pyo3.workspace = true
 pythonize = "0.29"

@@ -15,7 +15,7 @@ members = [
 ]
 
 [workspace.package]
-version = "0.1.1"
+version = "0.2.0"
 edition = "2024"
 authors = ["Roman Isaikin <roman@vhrd.tech>"]
 license = "MIT OR Apache-2.0"
@@ -24,7 +24,7 @@ homepage = "https://lr.vhrd.tech/"
 rust-version = "1.99"
 
 [workspace.dependencies]
-logring = { path = "crates/logring", version = "0.1.1", default-features = false }
+logring = { path = "crates/logring", version = "0.2.0", default-features = false }
 logring_example = { path = "crates/logring_example" }
 
 aligned = "0.4"

@@ -14,7 +14,7 @@ publish = false # linked into the ww binary (ww_tools) by git
 anyhow.workspace = true
 clap.workspace = true
 inventory.workspace = true
-logring_cli = { path = "../logring_cli", version = "0.1.1" }
+logring_cli = { path = "../logring_cli", version = "0.2.0" }
 wire_weaver_cli.workspace = true
 
 [dev-dependencies]

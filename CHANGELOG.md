@@ -2,6 +2,8 @@
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-21
+
 ### Changed
 
 - **Breaking:** takes wire_weaver 0.15.0 (model format 0.15.0): an `ApiBundle` built by hand names its `bus` (CBUS-1).
