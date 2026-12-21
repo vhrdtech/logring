@@ -59,6 +59,7 @@ fn one_u32_stream_bundle() -> ApiBundleOwned {
         moved_types: None,
         detail: None,
         short_name: None,
+        bus: None,
     }
 }
 

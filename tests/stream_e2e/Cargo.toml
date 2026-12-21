@@ -12,7 +12,7 @@ repository.workspace = true
 [dependencies]
 critical-section = { version = "1.2", features = ["std"] }
 embassy-sync.workspace = true
-logring = { workspace = true, features = ["std"] }
+logring = { workspace = true, features = ["std", "tail-positions"] }
 logring_stream_api = { path = "../stream_api" }
 tests_common.workspace = true
 tokio = { version = "1", features = ["sync", "rt-multi-thread", "rt", "macros", "time"] }
