@@ -40,8 +40,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
           tool: just@1.59.0
@@ -53,11 +53,21 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
       - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
-      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951 # v10.4.2
       - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
-          tool: just@1.59.0
-      # spl, spirit_level's CLI, has no prebuilt release; the toolchain action's cache keeps it in ~/.cargo/bin
-      - run: command -v spl || cargo install --locked --git https://github.com/romixlab/spirit_level --tag v0.9.0 spirit_level_cli
+          tool: just@1.59.0,cargo-binstall@1.31.0
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        id: spl
+        with:
+          path: ~/.cargo/bin/spl
+          key: spl-v0.20.0-${{ runner.os }}-${{ runner.arch }}
+      - if: steps.spl.outputs.cache-hit != 'true'
+        run: cargo install --locked --git https://github.com/romixlab/spirit_level --tag v0.20.0 spirit_level_cli
+        env:
+          CARGO_BUILD_WARNINGS: warn
+      - run: spl tools needed --spec --missing | xargs -r cargo binstall -y
       - run: just book-check
