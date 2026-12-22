@@ -1,126 +1,63 @@
 name: CI
 
+# The standard workflow, the same in every repository: `lint` runs `just lint`, `test` runs `just test`, so a PC and
+# CI run the same recipe. The toolchain is rust-toolchain.toml's; tools are prebuilt binaries at the versions named
+# here. Jobs beyond these two have their own names below them.
+
 on:
   push:
-    branches: [main]
+    branches: [main, next]
   pull_request:
+  workflow_dispatch:
   workflow_call:
 
+permissions:
+  contents: read
+
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
-  cancel-in-progress: true
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref_name != github.event.repository.default_branch }}
+
+env:
+  CARGO_TERM_COLOR: always
 
 jobs:
-  fmt:
+  lint:
+    name: just lint
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: logring
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
-          path: logring
-      - uses: actions/checkout@v4
-        with:
-          repository: vhrdtech/wire_weaver
-          path: wire_weaver
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt
-      - run: cargo fmt --all --check
-
-  clippy:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: logring
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: logring
-      - uses: actions/checkout@v4
-        with:
-          repository: vhrdtech/wire_weaver
-          path: wire_weaver
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: clippy
-          targets: thumbv8m.main-none-eabihf
-      - run: cargo clippy --workspace --all-targets -- -D warnings
-      - run: cargo check -p logring --no-default-features --target thumbv8m.main-none-eabihf
-      # the book's drive example as firmware for the RP2350's core
-      - run: cargo clippy -p logring_example --target thumbv8m.main-none-eabihf -- -D warnings
-      - run: cargo build -p logring_example --target thumbv8m.main-none-eabihf
-      - run: cargo clippy -p logring --all-targets --no-default-features --features std,card-check,crc-table -- -D warnings
+          tool: just@1.59.0,cargo-sort@2.1.5,typos@1.52.2
+      - run: just lint
 
   test:
+    name: just test
     runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: logring
+    timeout-minutes: 45
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
-          path: logring
-      - uses: actions/checkout@v4
-        with:
-          repository: vhrdtech/wire_weaver
-          path: wire_weaver
-      - uses: dtolnay/rust-toolchain@stable
-      - run: cargo test --workspace
-      # the small build (no tail-positions): its mount, power-cut and cross-build tests
-      - run: cargo test -p logring --no-default-features --features std
-
-  test-py:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: logring
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: logring
-      - uses: actions/checkout@v4
-        with:
-          repository: vhrdtech/wire_weaver
-          path: wire_weaver
-      - uses: dtolnay/rust-toolchain@stable
-      - uses: astral-sh/setup-uv@v5
-      - working-directory: logring/crates/logring_wheel
-        run: uv run --group dev pytest -q
-
-  cargo-sort:
-    runs-on: ubuntu-latest
-    defaults:
-      run:
-        working-directory: logring
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          path: logring
-      - uses: actions/checkout@v4
-        with:
-          repository: vhrdtech/wire_weaver
-          path: wire_weaver
-      - uses: taiki-e/install-action@v2
-        with:
-          tool: cargo-sort
-      - run: cargo sort --workspace --grouped --check
-
-  typos:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: crate-ci/typos@v1
+          tool: just@1.59.0
+      - run: just test
 
   book:
+    name: just book-check
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
-      - uses: astral-sh/setup-uv@v5
-      - uses: taiki-e/install-action@v2
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions-rust-lang/setup-rust-toolchain@3f76200202540b8520e0c156f4476e06c333d410 # v2.0.2
+      - uses: astral-sh/setup-uv@c18668ad3cf93ea998bef934396af7bb5c839dc7 # v10.2.0
+      - uses: taiki-e/install-action@cb21635faa06ceaf680d847699fdb2eecaf38b39 # v2.91.6
         with:
-          tool: just
-      # spl, spirit_level's CLI, at 0.9.0: the prose lints of `just book-check`; the book kit is pinned in the justfile
-      - run: cargo install --locked --git https://github.com/romixlab/spirit_level --tag v0.9.0 spirit_level_cli
+          tool: just@1.59.0
+      # spl, spirit_level's CLI, has no prebuilt release; the toolchain action's cache keeps it in ~/.cargo/bin
+      - run: command -v spl || cargo install --locked --git https://github.com/romixlab/spirit_level --tag v0.9.0 spirit_level_cli
       - run: just book-check
