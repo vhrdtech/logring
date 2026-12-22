@@ -1,7 +1,8 @@
 [package]
 name = "logring_example"
 description = "The book's running example: the drive's firmware logging to a ring on a simulated SD card, no_std, no alloc"
-version.workspace = true
+# its own version, not the workspace's: the API bundle holds it, and docs/reading.md quotes the bundle's hash
+version = "0.1.1"
 edition.workspace = true
 authors.workspace = true
 license.workspace = true
