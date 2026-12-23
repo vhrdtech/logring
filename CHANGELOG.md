@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** takes wire_weaver 0.18.0 (model format 0.17): the drive's bundle hash in `docs/reading.md` changed.
+
 ## [0.2.0] - 2026-12-21
 
 ### Changed
