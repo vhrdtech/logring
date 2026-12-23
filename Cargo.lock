@@ -1470,7 +1470,7 @@ checksum = "f9f8bd3e56ce4dfc153cf470fffbfa98c7620958b312ca5c3a4b8d5181fd13c6"
 
 [[package]]
 name = "logring"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "aligned",
  "block-device-driver",
@@ -1486,7 +1486,7 @@ dependencies = [
 
 [[package]]
 name = "logring_cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "assert_cmd",
@@ -1523,7 +1523,7 @@ dependencies = [
 
 [[package]]
 name = "logring_export"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "csv",
@@ -1544,7 +1544,7 @@ dependencies = [
 
 [[package]]
 name = "logring_figures"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "logring",
@@ -1553,7 +1553,7 @@ dependencies = [
 
 [[package]]
 name = "logring_py"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "logring",
  "logring_export",
@@ -1589,7 +1589,7 @@ dependencies = [
 
 [[package]]
 name = "logring_wheel"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "logring_py",
  "pyo3",
@@ -1599,7 +1599,7 @@ dependencies = [
 
 [[package]]
 name = "logring_ww_cli"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "anyhow",
  "clap",

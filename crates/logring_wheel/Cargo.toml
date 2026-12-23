@@ -14,7 +14,7 @@ publish = false # distributed as a Python wheel, see pyproject.toml
 crate-type = ["cdylib"]
 
 [dependencies]
-logring_py = { path = "../logring_py", version = "0.2.0" }
+logring_py = { path = "../logring_py", version = "0.3.0" }
 # the stable ABI (one wheel for Python 3.9 and later) is the wheel's choice, not logring_py's: a wheel that links
 # logring_py (wire_weaver's) picks its own
 pyo3 = { workspace = true, features = ["abi3-py39"] }
