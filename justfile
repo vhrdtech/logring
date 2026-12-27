@@ -104,11 +104,10 @@ fuzz:
 fuzz-bundle:
     cargo +nightly fuzz run bundle_decode corpus/bundle_decode
 
-# With tpm on PATH: installs through tpm's kept-releases stack (one copy on PATH); otherwise: cargo install
 # Build and install logring on this PC; completion: source <(COMPLETE=bash logring)
 install:
     cargo build --profile deploy --locked -p logring_cli
-    if command -v tpm >/dev/null; then tpm install target/deploy/logring; else cargo install --locked --path crates/logring_cli; fi
+    cargo install --locked --path crates/logring_cli
 
 # Move every git dependency to its repository's main in Cargo.lock (commit the lock)
 deps-pull:
