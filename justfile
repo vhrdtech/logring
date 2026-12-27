@@ -20,7 +20,7 @@ default:
 # the workspace crates changed against main and the crates that depend on them, what to run locally before
 # calling a change ready.
 test *flags:
-    {{ if flags == "--changed" { "changedtests run" } else { just_executable() + " test-all " + flags } }}
+    {{ if flags == "--changed" { "if command -v changedtests >/dev/null; then changedtests run; else " + just_executable() + " test-all; fi" } else { just_executable() + " test-all " + flags } }}
 
 # Tests (host, no card or image needed), Rust and Python, plus a no_std build check for the engine
 test-all: test-py
@@ -116,7 +116,7 @@ deps-pull:
 
 # Bring this PC up to main: pull, install, check --version against main
 deploy:
-    if command -v tpm >/dev/null; then tpm repos pull logring; else git pull --ff-only; fi
+    git pull --ff-only
     just install
     logring --version | grep -q "($(git rev-parse --short HEAD)" || { echo "logring --version does not show $(git rev-parse --short HEAD)"; logring --version; exit 1; }
     logring --version
